@@ -2,55 +2,122 @@ import 'package:flutter/material.dart';
 import 'package:gentrack_week02/models/payment.dart';
 import 'package:gentrack_week02/widgets/payment_list.dart';
 import 'package:gentrack_week02/widgets/summary_card.dart';
+import 'package:gentrack_week02/widgets/category_chips.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  final bool isDark;
+  final VoidCallback onToggleTheme;
 
+  const HomeScreen({
+    super.key,
+    required this.isDark,
+    required this.onToggleTheme,
+  });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final List<Payment> _payments = [...samplePayments];
+  String _category ='All';
+  List<Payment> _filtered() {
+  if (_category == 'All') return _payments;
+
+  final result = <Payment>[];
+
+  for (final e in _payments) {
+    if (e.category == _category) {
+      result.add(e);
+    }
+  }
+
+  return result;
+}
+  void _selectCategory(String category) {
+  setState(() {
+    _category = category;
+  });
+}
+  void _deletePayment(Payment payment) {
+  setState(() {
+    _payments.remove(payment);
+  });
+}
+void _addPayment() {
+  setState(() {
+    _payments.insert(
+      0,
+      Payment(
+        title: 'Fuse',
+        amount: 2000,
+        category: 'Generator',
+        date: DateTime.now(),
+      ),
+    );
+  });
+}
+
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('GenTrack'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () {
-              debugPrint("Settings tapped");
-            },
-          ),
-        ],
+  IconButton(
+    icon: Icon(
+      widget.isDark ? Icons.light_mode : Icons.dark_mode,
+    ),
+    onPressed: widget.onToggleTheme,
+  ),
+],
+        
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
+          final visible = _filtered();
           final card = SummaryCard(
-            total: totalOf(samplePayments),
-            count: samplePayments.length,
-          );
+  total: totalOf(visible),
+  count: visible.length,
+);
+          final chips = CategoryChips(
+  selected: _category,
+  onSelected: _selectCategory,
+);
 
-          final list = PaymentList(payments: samplePayments);
+         final list = PaymentList(
+  payments: visible,
+  onDelete: _deletePayment,
+);
+         if (constraints.maxWidth < 600) {
+  return Column(
+    children: [
+      card,
+      chips,
+      Expanded(child: list),
+    ],
+  );
 
-          if (constraints.maxWidth < 600) {
-            return Column(
-              children: [
-                card,
-                Expanded(child: list),
-              ],
-            );
+
           }
 
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 360, child: card),
-              Expanded(child: list),
-            ],
-          );
+         return Row(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    SizedBox(
+      width: 360,
+      child: Column(
+        children: [card, chips],
+      ),
+    ),
+    Expanded(child: list),
+  ],
+);
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          debugPrint('Add tapped');
-        },
+        onPressed: _addPayment,
         child: const Icon(Icons.add),
       ),
     );
