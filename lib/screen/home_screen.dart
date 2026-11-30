@@ -3,6 +3,7 @@ import 'package:gentrack_week02/models/payment.dart';
 import 'package:gentrack_week02/widgets/payment_list.dart';
 import 'package:gentrack_week02/widgets/summary_card.dart';
 import 'package:gentrack_week02/widgets/category_chips.dart';
+import 'payment_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isDark;
@@ -20,51 +21,81 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final List<Payment> _payments = [...samplePayments];
-  String _category ='All';
+  String _category = 'All';
+
   List<Payment> _filtered() {
-  if (_category == 'All') return _payments;
+    if (_category == 'All') return _payments;
 
-  final result = <Payment>[];
+    final result = <Payment>[];
 
-  for (final e in _payments) {
-    if (e.category == _category) {
-      result.add(e);
+    for (final e in _payments) {
+      if (e.category == _category) {
+        result.add(e);
+      }
+    }
+
+    return result;
+  }
+
+  void _selectCategory(String category) {
+    setState(() {
+      _category = category;
+    });
+  }
+
+  void _deletePayment(Payment payment) {
+    setState(() {
+      _payments.remove(payment);
+    });
+  }
+
+  void _addPayment() {
+    setState(() {
+      _payments.insert(
+        0,
+        Payment(
+          title: 'Fuse',
+          amount: 2000,
+          category: 'Generator',
+          date: DateTime.now(),
+        ),
+      );
+    });
+  }
+
+  Future<void> _openDetails(Payment payment) async {
+    final deleted = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PaymentDetailsScreen(
+          payment: payment,
+        ),
+      ),
+    );
+
+    if (deleted == true) {
+      _deletePayment(payment);
     }
   }
 
-  return result;
-}
-  void _selectCategory(String category) {
-  setState(() {
-    _category = category;
-  });
-}
-  void _deletePayment(Payment payment) {
-  setState(() {
-    _payments.remove(payment);
-  });
-}
-void _addPayment() {
-  setState(() {
-    _payments.insert(
-      0,
-      Payment(
-        title: 'Fuse',
-        amount: 2000,
-        category: 'Generator',
-        date: DateTime.now(),
-      ),
-    );
-  });
-}
-
-  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('GenTrack'),
-        actions: [
+       actions: [
+  IconButton(
+    icon: const Icon(Icons.help_outline),
+    onPressed: () {
+      Navigator.pushNamed(context, '/help');
+    },
+  ),
+  IconButton(
+    icon: const Icon(Icons.info_outline),
+    onPressed: () {
+      Navigator.pushNamed(context, '/about');
+    },
+  ),
   IconButton(
     icon: Icon(
       widget.isDark ? Icons.light_mode : Icons.dark_mode,
@@ -72,48 +103,48 @@ void _addPayment() {
     onPressed: widget.onToggleTheme,
   ),
 ],
-        
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final visible = _filtered();
+
           final card = SummaryCard(
-  total: totalOf(visible),
-  count: visible.length,
-);
+            total: totalOf(visible),
+            count: visible.length,
+          );
+
           final chips = CategoryChips(
-  selected: _category,
-  onSelected: _selectCategory,
-);
+            selected: _category,
+            onSelected: _selectCategory,
+          );
 
-         final list = PaymentList(
-  payments: visible,
-  onDelete: _deletePayment,
-);
-         if (constraints.maxWidth < 600) {
-  return Column(
-    children: [
-      card,
-      chips,
-      Expanded(child: list),
-    ],
-  );
+          final list = PaymentList(
+            payments: visible,
+            onTab: _openDetails,
+          );
 
-
+          if (constraints.maxWidth < 600) {
+            return Column(
+              children: [
+                card,
+                chips,
+                Expanded(child: list),
+              ],
+            );
           }
 
-         return Row(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
-    SizedBox(
-      width: 360,
-      child: Column(
-        children: [card, chips],
-      ),
-    ),
-    Expanded(child: list),
-  ],
-);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 360,
+                child: Column(
+                  children: [card, chips],
+                ),
+              ),
+              Expanded(child: list),
+            ],
+          );
         },
       ),
       floatingActionButton: FloatingActionButton(

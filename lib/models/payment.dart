@@ -1,7 +1,7 @@
 // A single money payment in GenTrack.
 class Payment {
   final String title;
-  final int amount; // in Iraqi dinar (IQD)
+  final int amount;
   final String category;
   final DateTime date;
 
@@ -66,3 +66,7 @@ String formatIqd(int amount) {
   }
   return 'IQD $result';
 }
+
+// Formats the payment date.
+String formatDate(DateTime date) =>
+    '${date.day}/${date.month}/${date.year}';

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gentrack_week02/theme/app_theme.dart';
 import 'screen/home_screen.dart';
+import 'screen/about_screen.dart';
+import 'screen/help_screen.dart';
 
 void main() {
  runApp(const GenTrackApp());
@@ -31,6 +33,10 @@ class _GenTrackAppState extends State<GenTrackApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,
+      routes: {
+  '/about': (context) => const AboutScreen(),
+  '/help': (context) => const HelpScreen(),
+},
       home: HomeScreen(
   isDark: _themeMode == ThemeMode.dark,
   onToggleTheme: _toggleTheme,

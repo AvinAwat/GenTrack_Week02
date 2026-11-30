@@ -1,76 +1,47 @@
 import 'package:flutter/material.dart';
 import '../models/payment.dart';
 
+// Returns an icon for each payment category.
+IconData iconFor(String category) {
+  switch (category) {
+    case 'Generator':
+      return Icons.power;
+    case 'Mains':
+      return Icons.bolt;
+    case 'Fuel':
+      return Icons.local_gas_station;
+    case 'Repairs':
+      return Icons.build;
+    default:
+      return Icons.receipt;
+  }
+}
+
 class PaymentTile extends StatelessWidget {
   final Payment payment;
-  final VoidCallback onDelete;
+  final VoidCallback onTap;
 
   const PaymentTile({
     super.key,
     required this.payment,
-    required this.onDelete,
+    required this.onTap,
   });
-
-  IconData _iconForCategory(String category) {
-    switch (category) {
-      case 'Generator':
-        return Icons.power;
-      case 'Mains':
-        return Icons.bolt;
-      case 'Fuel':
-        return Icons.local_gas_station;
-      case 'Repairs':
-        return Icons.build;
-      default:
-        return Icons.receipt;
-    }
-  }
-
-  Color _colorForCategory(BuildContext context, String category) {
-    final colors = Theme.of(context).colorScheme;
-
-    switch (category) {
-      case 'Generator':
-        return colors.primaryContainer;
-      case 'Mains':
-        return colors.secondaryContainer;
-      case 'Fuel':
-        return colors.tertiaryContainer;
-      case 'Repairs':
-        return colors.surfaceContainerHighest;
-      default:
-        return colors.primaryContainer;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: _colorForCategory(context, payment.category),
-        child: Icon(
-          _iconForCategory(payment.category),
-          color: Theme.of(context).colorScheme.onSurface,
-          size: 18,
-        ),
+        child: Icon(iconFor(payment.category)),
       ),
       title: Text(payment.title),
       subtitle: Text(
-        '${payment.category} • ${payment.date.day}/${payment.date.month}/${payment.date.year}',
+        '${payment.category} · ${formatDate(payment.date)}',
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            formatIqd(payment.amount),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: onDelete,
-          ),
-        ],
+      trailing: Text(
+        formatIqd(payment.amount),
+        style: Theme.of(context).textTheme.titleMedium,
       ),
+      onTap: onTap,
     );
   }
 }
