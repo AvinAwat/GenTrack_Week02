@@ -1,9 +1,13 @@
+
 import 'package:flutter/material.dart';
 import 'package:gentrack_week02/models/payment.dart';
+import 'package:gentrack_week02/screen/categories_screen.dart';
 import 'package:gentrack_week02/widgets/payment_list.dart';
 import 'package:gentrack_week02/widgets/summary_card.dart';
 import 'package:gentrack_week02/widgets/category_chips.dart';
 import 'payment_details_screen.dart';
+
+
 
 class HomeScreen extends StatefulWidget {
   final bool isDark;
@@ -43,11 +47,49 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _deletePayment(Payment payment) {
-    setState(() {
-      _payments.remove(payment);
-    });
+ void _deletePayment(Payment payment) {
+  final index = _payments.indexOf(payment);
+
+  if (index == -1) return;
+
+  setState(() {
+    _payments.removeAt(index);
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        'Deleted: ${payment.title} (${formatIqd(payment.amount)})',
+      ),
+      duration: const Duration(seconds: 2),
+      action: SnackBarAction(
+        label: 'BRING BACK',
+        onPressed: () {
+          setState(() {
+            final restoreIndex =
+                index > _payments.length ? _payments.length : index;
+
+            _payments.insert(restoreIndex, payment);
+          });
+        },
+      ),
+    ),
+  );
+}
+ Future<void> _openCategories() async {
+  final picked = await Navigator.push<String>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => CategoriesScreen(payments: _payments),
+    ),
+  );
+
+  if (!mounted) return;
+
+  if (picked != null) {
+    _selectCategory(picked);
   }
+}
 
   void _addPayment() {
     setState(() {
@@ -84,6 +126,10 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('GenTrack'),
        actions: [
+        IconButton(
+          icon: const Icon(Icons.grid_view),
+          onPressed: _openCategories,
+        ),
   IconButton(
     icon: const Icon(Icons.help_outline),
     onPressed: () {
@@ -121,6 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final list = PaymentList(
             payments: visible,
             onTab: _openDetails,
+            onDelete: _deletePayment,
           );
 
           if (constraints.maxWidth < 600) {
