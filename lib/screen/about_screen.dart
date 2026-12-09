@@ -26,7 +26,7 @@ class AboutScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Version 0.7'),
+            const Text('Version 0.9'),
             const Text('Track your electricity costs.'),
             const SizedBox(height: 8),
             const Text('Made by Avin Awat'),

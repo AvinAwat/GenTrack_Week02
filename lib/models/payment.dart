@@ -1,3 +1,5 @@
+
+
 // A single money payment in GenTrack.
 class Payment {
   final String title;
@@ -11,6 +13,26 @@ class Payment {
     required this.category,
     required this.date,
   });
+
+  // Convert payment to a Map.
+  Map<String, dynamic> toMap() {
+    return {
+      'title': title,
+      'amount': amount,
+      'category': category,
+      'date': date.toIso8601String(),
+    };
+  }
+
+  // Create payment from a Map.
+  factory Payment.fromMap(Map<String, dynamic> map) {
+    return Payment(
+      title: map['title'],
+      amount: map['amount'],
+      category: map['category'],
+      date: DateTime.parse(map['date']),
+    );
+  }
 
   @override
   String toString() => '$title ($category): ${formatIqd(amount)}';
@@ -44,7 +66,6 @@ final List<Payment> samplePayments = [
   ),
 ];
 
-// Adds up the amounts of all payments in the list.
 int totalOf(List<Payment> payments) {
   int total = 0;
   for (final e in payments) {
@@ -53,7 +74,6 @@ int totalOf(List<Payment> payments) {
   return total;
 }
 
-// 35000 -> 'IQD 35,000'
 String formatIqd(int amount) {
   final digits = amount.toString();
   String result = '';
@@ -67,6 +87,5 @@ String formatIqd(int amount) {
   return 'IQD $result';
 }
 
-// Formats the payment date.
 String formatDate(DateTime date) =>
     '${date.day}/${date.month}/${date.year}';

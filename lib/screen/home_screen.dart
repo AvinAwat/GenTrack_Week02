@@ -1,13 +1,13 @@
-
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gentrack_week02/models/payment.dart';
 import 'package:gentrack_week02/screen/categories_screen.dart';
 import 'package:gentrack_week02/widgets/payment_list.dart';
 import 'package:gentrack_week02/widgets/summary_card.dart';
 import 'package:gentrack_week02/widgets/category_chips.dart';
+import 'package:gentrack_week02/services/payment_storage.dart';
 import 'payment_details_screen.dart';
-
-
+import 'add_payment_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isDark;
@@ -24,8 +24,33 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<Payment> _payments = [...samplePayments];
+  final List<Payment> _payments = [];
+
+  final PaymentStorage _storage = PaymentStorage();
+
   String _category = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPayments());
+  }
+
+  Future<void> _loadPayments() async {
+    final payments = await _storage.loadPayments();
+
+    if (!mounted) return;
+
+    setState(() {
+      _payments
+        ..clear()
+        ..addAll(payments);
+    });
+  }
+
+  Future<void> _savePayments() async {
+    await _storage.savePayments(_payments);
+  }
 
   List<Payment> _filtered() {
     if (_category == 'All') return _payments;
@@ -41,68 +66,76 @@ class _HomeScreenState extends State<HomeScreen> {
     return result;
   }
 
+  Future<void> _addPayment() async {
+    final payment = await Navigator.push<Payment>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddPaymentScreen(),
+      ),
+    );
+
+    if (payment == null || !mounted) return;
+
+    setState(() {
+      _payments.insert(0, payment);
+    });
+
+    await _savePayments();
+  }
+
   void _selectCategory(String category) {
     setState(() {
       _category = category;
     });
   }
 
- void _deletePayment(Payment payment) {
-  final index = _payments.indexOf(payment);
+  void _deletePayment(Payment payment) {
+    final index = _payments.indexOf(payment);
 
-  if (index == -1) return;
+    if (index == -1) return;
 
-  setState(() {
-    _payments.removeAt(index);
-  });
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        'Deleted: ${payment.title} (${formatIqd(payment.amount)})',
-      ),
-      duration: const Duration(seconds: 2),
-      action: SnackBarAction(
-        label: 'BRING BACK',
-        onPressed: () {
-          setState(() {
-            final restoreIndex =
-                index > _payments.length ? _payments.length : index;
-
-            _payments.insert(restoreIndex, payment);
-          });
-        },
-      ),
-    ),
-  );
-}
- Future<void> _openCategories() async {
-  final picked = await Navigator.push<String>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => CategoriesScreen(payments: _payments),
-    ),
-  );
-
-  if (!mounted) return;
-
-  if (picked != null) {
-    _selectCategory(picked);
-  }
-}
-
-  void _addPayment() {
     setState(() {
-      _payments.insert(
-        0,
-        Payment(
-          title: 'Fuse',
-          amount: 2000,
-          category: 'Generator',
-          date: DateTime.now(),
-        ),
-      );
+      _payments.removeAt(index);
     });
+
+    unawaited(_savePayments());
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Deleted: ${payment.title} (${formatIqd(payment.amount)})',
+        ),
+        duration: const Duration(seconds: 2),
+        action: SnackBarAction(
+          label: 'BRING BACK',
+          onPressed: () {
+            setState(() {
+              final restoreIndex =
+                  index > _payments.length ? _payments.length : index;
+
+              _payments.insert(restoreIndex, payment);
+            });
+
+            unawaited(_savePayments());
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCategories() async {
+    final picked = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CategoriesScreen(payments: _payments),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (picked != null) {
+      _selectCategory(picked);
+    }
   }
 
   Future<void> _openDetails(Payment payment) async {
@@ -124,31 +157,30 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('GenTrack'),
-       actions: [
-        IconButton(
-          icon: const Icon(Icons.grid_view),
-          onPressed: _openCategories,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.help_outline),
+          onPressed: () {
+            Navigator.pushNamed(context, '/help');
+          },
         ),
-  IconButton(
-    icon: const Icon(Icons.help_outline),
-    onPressed: () {
-      Navigator.pushNamed(context, '/help');
-    },
-  ),
-  IconButton(
-    icon: const Icon(Icons.info_outline),
-    onPressed: () {
-      Navigator.pushNamed(context, '/about');
-    },
-  ),
-  IconButton(
-    icon: Icon(
-      widget.isDark ? Icons.light_mode : Icons.dark_mode,
-    ),
-    onPressed: widget.onToggleTheme,
-  ),
-],
+        title: const Text('GenTrack'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.grid_view),
+            onPressed: _openCategories,
+          ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            onPressed: () {
+              Navigator.pushNamed(context, '/about');
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.dark_mode),
+            onPressed: widget.onToggleTheme,
+          ),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
