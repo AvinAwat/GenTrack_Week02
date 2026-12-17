@@ -8,6 +8,7 @@ import 'package:gentrack_week02/widgets/category_chips.dart';
 import 'package:gentrack_week02/services/payment_storage.dart';
 import 'payment_details_screen.dart';
 import 'add_payment_screen.dart';
+import 'rate_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isDark;
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
     required this.isDark,
     required this.onToggleTheme,
   });
+
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -171,6 +173,19 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: _openCategories,
           ),
           IconButton(
+  icon: const Icon(Icons.currency_exchange),
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RatesScreen(
+          total: totalOf(_payments),
+        ),
+      ),
+    );
+  },
+),
+          IconButton(
             icon: const Icon(Icons.info_outline),
             onPressed: () {
               Navigator.pushNamed(context, '/about');
@@ -227,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _addPayment,
+        onPressed: _addPayment, // this is for the add payments in flutter 
         child: const Icon(Icons.add),
       ),
     );
